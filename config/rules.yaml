@@ -1,0 +1,96 @@
+# ═══════════════════════════════════════════════════════════════════
+# CRM Lifecycle ETL — Rule Configuration
+# ═══════════════════════════════════════════════════════════════════
+# Change any threshold, weight or mapping here instead of editing code.
+# The pipeline loads this file at startup.
+# ═══════════════════════════════════════════════════════════════════
+
+reference_date: "2026-11-16"
+
+# ── Lead scoring ──────────────────────────────────────────────────
+scoring:
+  activity_weights:
+    demo_request: 20
+    meeting:      15
+    form_submit:  10
+    call:          8
+    email_open:    3
+    web_visit:     1
+
+  recency_windows:          # activity within N days → multiplier
+    30:  1.5
+    90:  1.0
+    180: 0.5
+  recency_default: 0.25     # older than 180 days
+
+  company_size_bonus:       # employees >= threshold → bonus points
+    500: 15
+    200: 10
+    50:   5
+
+# ── Thresholds ────────────────────────────────────────────────────
+thresholds:
+  sql_score:        60      # score >= this → Sales Qualified Lead
+  mql_score:        20      # score >= this → Marketing Qualified Lead
+  renewal_window:   90      # days before contract_end_date
+  dormant_days:     90      # no activity for this long
+  enterprise_size: 200      # company_size >= this → Enterprise Sales
+
+# ── Lifecycle stages ─────────────────────────────────────────────
+# Precedence: lower number = higher priority when a lead qualifies
+# for multiple stages.
+stages:
+  - name: "Service - Escalated"
+    precedence: 1
+    team: "Service"
+    priority: "High"
+
+  - name: "Renewal"
+    precedence: 2
+    team: "Renewals"
+    priority: "High"
+
+  - name: "Customer - Onboarding"
+    precedence: 3
+    team: "Customer Success"
+    priority: "Medium"
+
+  - name: "Customer - Active"
+    precedence: 4
+    team: "Account Management"
+    priority: "Low"
+
+  - name: "Win-back"
+    precedence: 5
+    team: "Win-back"
+    priority: "Medium"
+
+  - name: "Opportunity"
+    precedence: 6
+    team: "Inside Sales"          # overridden to Enterprise Sales if company >= enterprise_size
+    priority: "Medium"
+
+  - name: "SQL"
+    precedence: 7
+    team: "Inside Sales"          # overridden to Enterprise Sales if company >= enterprise_size
+    priority: "Medium"
+
+  - name: "MQL"
+    precedence: 8
+    team: "Marketing Nurture"
+    priority: "Low"
+
+  - name: "Dormant"
+    precedence: 9
+    team: "Reactivation"
+    priority: "Low"
+
+  - name: "New Lead"
+    precedence: 10
+    team: "Marketing Nurture"
+    priority: "Low"
+
+  - name: "Disqualified"
+    precedence: 11
+    team: "Marketing Nurture"
+    priority: "Low"
